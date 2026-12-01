@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1D9E75">
 <meta name="description" content="커피 거래처 CRM — 발주 이력·담당자 관리">
-<title>☕ 거래처 CRM v31</title>
+<title>☕ 거래처 CRM v32</title>
 
 <!-- PWA Manifest (인라인 blob) -->
 <script>
@@ -398,6 +398,35 @@ a.btn.green{color:#fff;}
 .acc-key{font-size:14px;line-height:1.5;margin-bottom:4px;}
 .acc-t td:first-child{font-size:12px;}
 .acc-best td{background:var(--grn-bg);}
+
+/* v32: 상단 복수 필터 · 발주 패턴 · 구분 기준 */
+.mf-btn{padding:5px 9px;font-size:12px;font-weight:600;border:1px solid var(--bdr2);border-radius:var(--r);background:var(--surf);color:var(--txt);cursor:pointer;max-width:42vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mf-btn.on{color:var(--grn-dk);border-color:var(--grn);font-weight:700;}
+.mf-panel{display:none;position:absolute;top:100%;right:8px;z-index:200;width:min(280px,calc(100vw - 16px));background:var(--surf);border:1px solid var(--bdr2);border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px;}
+.mf-panel.open{display:block;}
+.mf-head,.mf-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;}
+.mf-list{max-height:50vh;overflow:auto;margin:8px 0;border-top:1px solid var(--bdr);border-bottom:1px solid var(--bdr);}
+.mf-item{display:flex;align-items:center;gap:8px;padding:9px 4px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--bdr);}
+.mf-item:last-child{border-bottom:none;}
+.mf-item input{width:18px;height:18px;accent-color:var(--grn);}
+.hdr{position:relative;}
+.pat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+@media (max-width:420px){.pat-grid{grid-template-columns:repeat(3,1fr);}}
+.pat-tile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 8px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--surf);color:var(--txt);cursor:pointer;font:inherit;text-align:left;min-height:72px;}
+.pat-tile.on{border-color:var(--grn);background:var(--grn-bg);}
+.pat-l{font-size:12px;font-weight:700;color:var(--muted);}
+.pat-v{font-size:21px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;}
+.pat-s{font-size:10.5px;color:var(--muted);}
+.pat-list{margin-top:10px;border-top:1px solid var(--bdr);}
+.pat-tag{flex-shrink:0;display:inline-block;min-width:40px;text-align:center;color:#fff;font-size:11px;font-weight:800;border-radius:100px;padding:2px 7px;}
+.info-btn{margin-left:6px;font-size:11px;font-weight:700;color:var(--grn-dk);background:none;border:1px solid var(--grn);border-radius:100px;padding:1px 8px;cursor:pointer;text-transform:none;letter-spacing:0;}
+.rule-list{border-top:1px solid var(--bdr);}
+.rule-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bdr);font-size:13px;line-height:1.5;}
+.rule-n{flex-shrink:0;width:18px;font-size:11px;color:var(--muted);text-align:center;}
+.rule-form{display:grid;gap:6px;}
+.rule-f{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;}
+.rule-in{display:flex;align-items:center;gap:4px;flex-shrink:0;color:var(--muted);}
+.rule-in input{width:76px;padding:7px 8px;font-size:15px;text-align:right;border:1px solid var(--bdr2);border-radius:var(--r);background:var(--surf);color:var(--txt);}
 </style>
 </head>
 <body>
@@ -409,14 +438,17 @@ a.btn.green{color:#fff;}
     <div class="sync-pill" id="sync-pill"><div class="sync-dot"></div><span id="sync-label">로컬</span></div>
   </div>
   <div class="hdr-r" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-    <div style="position:relative;">
+    <div style="position:relative;display:none;">
       <select id="mgr-filter" onchange="setManagerFilter(this.value)"
         style="padding:5px 22px 5px 9px;font-size:12px;font-weight:600;border:1px solid var(--bdr2);border-radius:var(--r);background:var(--surf);color:var(--txt);cursor:pointer;appearance:none;-webkit-appearance:none;max-width:90px;overflow:hidden;text-overflow:ellipsis;">
         <option value="">전체 담당자</option>
       </select>
       <span style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--muted);pointer-events:none;">▾</span>
     </div>
-    <div style="position:relative;">
+    <button class="mf-btn" id="mgr-btn" onclick="toggleFilterPanel('mgr', event)" aria-haspopup="true">전체 담당자 ▾</button>
+    <button class="mf-btn" id="month-btn" onclick="toggleFilterPanel('month', event)" aria-haspopup="true">전체 기간 ▾</button>
+    <div class="mf-panel" id="mf-panel" role="dialog" onclick="event.stopPropagation()"></div>
+    <div style="position:relative;display:none;">
       <select id="month-filter" onchange="setMonthFilter(this.value)"
         style="padding:5px 22px 5px 9px;font-size:12px;font-weight:600;border:1px solid var(--bdr2);border-radius:var(--r);background:var(--surf);color:var(--txt);cursor:pointer;appearance:none;-webkit-appearance:none;max-width:100px;overflow:hidden;text-overflow:ellipsis;">
         <option value="">전체 기간</option>
@@ -436,6 +468,7 @@ a.btn.green{color:#fff;}
   <!-- 공지사항 -->
   <div id="home-notices" style="margin-bottom:4px;"></div>
   <div id="home-kpi"></div>
+  <div id="home-pattern"></div>
   <div id="home-today"></div>
   <div id="home-churn"></div>
   <div id="home-targets"></div>
@@ -444,12 +477,12 @@ a.btn.green{color:#fff;}
     <div class="card" style="cursor:pointer;" onclick="openMonthModal('ordered')"><div class="card-hd">이번 달 발주 ›</div><div class="card-bd" id="home-month"></div></div>
     <div class="card">
       <div class="card-hd" style="display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;gap:8px;">
-        <span style="cursor:pointer;letter-spacing:.05em;" onclick="openOverdueModal()">⚠ 이탈 (무발주) ›</span>
+        <span style="cursor:pointer;letter-spacing:.05em;" onclick="openOverdueModal()">휴면 (무발주) ›</span>
         <span id="od-week-val" style="font-size:11px;font-weight:700;color:var(--red);background:var(--red-bg);padding:2px 8px;border-radius:100px;flex-shrink:0;">90일</span>
       </div>
       <div style="padding:0 2px 6px;display:flex;align-items:center;gap:8px;">
         <span style="font-size:10px;color:var(--muted);">30일</span>
-        <input type="range" id="od-slider" min="30" max="120" step="10" value="90" aria-label="이탈 기준 일수"
+        <input type="range" id="od-slider" min="30" max="120" step="10" value="90" aria-label="휴면 기준 일수"
           oninput="setChurnView(parseInt(this.value))"
           style="flex:1;accent-color:var(--red);">
         <span style="font-size:10px;color:var(--muted);">120일</span>
@@ -751,7 +784,11 @@ a.btn.green{color:#fff;}
     <div id="connect-result" style="margin-top:9px;font-size:13px;"></div>
   </div>
   <div class="setup-card">
-    <h3>🎯 예측·이탈 기준 (팀 공통)</h3>
+    <h3>거래처 구분 기준 (팀 공통)</h3>
+    <div id="v32-rules"><div class="no-data">불러오는 중…</div></div>
+  </div>
+  <div class="setup-card">
+    <h3>예측·연락 기준 (팀 공통)</h3>
     <div id="v31-settings"><div class="no-data">불러오는 중…</div></div>
   </div>
   <div class="setup-card">
@@ -869,7 +906,7 @@ a.btn.green{color:#fff;}
 <div class="overlay" id="sh-overdue">
 <div class="sheet">
   <div class="sh-handle"></div>
-  <div class="sh-title">⚠ 이탈·지연 거래처</div>
+  <div class="sh-title">휴면 거래처</div>
   <div class="sh-body" id="sh-overdue-body"></div>
 </div></div>
 
@@ -976,51 +1013,85 @@ function setOverdueMode(m) {
 // ═══════════════════════════════════════════════════════
 //  MANAGER FILTER (전역 — 모든 탭 공통)
 // ═══════════════════════════════════════════════════════
-let managerFilter = '';
 
-function populateManagerDropdown() {
-  const sel = document.getElementById('mgr-filter');
-  if (!sel) return;
-  const managers = [...new Set(clients.map(c => c.manager||'').filter(Boolean))].sort();
-  sel.innerHTML = '<option value="">전체 담당자</option>' +
-    managers.map(m => `<option value="${m}"${m===managerFilter?' selected':''}>${m}</option>`).join('') +
-    `<option value="__none__"${managerFilter==='__none__'?' selected':''}>담당자 미지정</option>`;
-  sel.style.color       = managerFilter ? 'var(--grn-dk)' : 'var(--txt)';
-  sel.style.borderColor = managerFilter ? 'var(--grn)'    : 'var(--bdr2)';
-  sel.style.fontWeight  = managerFilter ? '700'           : '600';
+// ═══════════════════════════════════════════════════════
+//  상단 필터 — 담당자 · 기간(월) 복수 선택 (v32)
+//  managerFilter / monthFilter 는 선택값을 쉼표로 이은 문자열 (비었으면 전체)
+// ═══════════════════════════════════════════════════════
+const _mf = (k) => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch(e) { return new Set(); } };
+let mgrSel = _mf('crm_mgr_sel'), monthSel = _mf('crm_month_sel');
+let managerFilter = [...mgrSel].sort().join(','), monthFilter = [...monthSel].sort().join(',');
+function _saveFilters(){
+  managerFilter = [...mgrSel].sort().join(','); monthFilter = [...monthSel].sort().join(',');
+  try { localStorage.setItem('crm_mgr_sel', JSON.stringify([...mgrSel])); localStorage.setItem('crm_month_sel', JSON.stringify([...monthSel])); } catch(e) {}
 }
-function setManagerFilter(val) {
-  managerFilter = val;
-  populateManagerDropdown();
-  refreshAll();
+function mgrIn(m){ return !mgrSel.size || mgrSel.has(String(m||'').trim() || '__none__'); }
+function monthIn(d){ return !monthSel.size || monthSel.has(String(d||'').slice(0,7)); }
+function mgrLabelText(){
+  if (!mgrSel.size) return '전체 담당자';
+  const a = [...mgrSel].map(m => m === '__none__' ? '미지정' : m);
+  return a.length <= 2 ? a.join('·') : `${a[0]} 외 ${a.length-1}명`;
 }
-function filterByManager(list) {
-  if (!managerFilter) return list;
-  if (managerFilter === '__none__') return list.filter(c => !String(c.manager||'').trim());
-  return list.filter(c => (c.manager||'') === managerFilter);
+function monthLabelText(){
+  if (!monthSel.size) return '전체 기간';
+  const a = [...monthSel].sort(), f = m => `${m.slice(2,4)}.${+m.slice(5)}월`;
+  return a.length === 1 ? f(a[0]) : a.length === 2 ? `${f(a[0])}·${f(a[1])}` : `${f(a[0])} 외 ${a.length-1}개월`;
+}
+function _allManagers(){
+  const set = new Set(clients.map(c => String(c.manager||'').trim()).filter(Boolean));
+  if (typeof mgrOfOrder === 'function') for (const o of orders) { const m = mgrOfOrder(o); if (m && m !== '__none__') set.add(m); }
+  return [...set].sort();
+}
+function _allMonths(){ return [...new Set(orders.map(o => o.date?.slice(0,7)).filter(Boolean))].sort().reverse(); }
+function _paintFilterBtns(){
+  const b1 = document.getElementById('mgr-btn'), b2 = document.getElementById('month-btn');
+  if (b1) { b1.textContent = mgrLabelText() + ' ▾'; b1.classList.toggle('on', mgrSel.size > 0); }
+  if (b2) { b2.textContent = monthLabelText() + ' ▾'; b2.classList.toggle('on', monthSel.size > 0); }
+}
+let _mfOpen = '';
+function toggleFilterPanel(kind, ev){
+  if (ev) ev.stopPropagation();
+  _mfOpen = _mfOpen === kind ? '' : kind;
+  renderFilterPanel();
+}
+function renderFilterPanel(){
+  const p = document.getElementById('mf-panel'); if (!p) return;
+  if (!_mfOpen) { p.classList.remove('open'); p.innerHTML = ''; return; }
+  const isM = _mfOpen === 'mgr', set = isM ? mgrSel : monthSel;
+  const items = isM ? [..._allManagers().map(m => [m, m]), ['__none__', '담당자 미지정']]
+                    : _allMonths().map(m => [m, `${m.slice(0,4)}년 ${+m.slice(5)}월`]);
+  p.innerHTML = `<div class="mf-head"><b>${isM ? '담당자' : '기간 (월)'} 복수 선택</b>
+      <span><button class="btn xs" onclick="filterSelectAll('${_mfOpen}', true)">모두</button> <button class="btn xs" onclick="filterSelectAll('${_mfOpen}', false)">해제</button></span></div>
+    <div class="mf-list">${items.map(([v, l]) => `<label class="mf-item"><input type="checkbox" ${set.has(v)?'checked':''} onchange="filterToggle('${_mfOpen}', ${jsArg(v)}, this.checked)"> ${l}</label>`).join('')}</div>
+    <div class="mf-foot">${set.size ? `${set.size}개 선택` : '선택 없음 = 전체'} <button class="btn xs primary" onclick="toggleFilterPanel('${_mfOpen}')">닫기</button></div>`;
+  p.classList.add('open');
+}
+function filterToggle(kind, v, on){
+  const set = kind === 'mgr' ? mgrSel : monthSel;
+  if (on) set.add(v); else set.delete(v);
+  _applyFilters();
+}
+function filterSelectAll(kind, on){
+  const set = kind === 'mgr' ? mgrSel : monthSel; set.clear();
+  if (on) (kind === 'mgr' ? [..._allManagers(), '__none__'] : _allMonths()).forEach(v => set.add(v));
+  _applyFilters();
+}
+let _mfTimer = null;
+function _applyFilters(){
+  _saveFilters(); _paintFilterBtns(); renderFilterPanel();
+  clearTimeout(_mfTimer); _mfTimer = setTimeout(() => refreshAll(), 150);   // 여러 개를 연달아 눌러도 한 번만 다시 그림
+}
+document.addEventListener('click', () => { if (_mfOpen) { _mfOpen = ''; renderFilterPanel(); } });
+function populateManagerDropdown(){ for (const m of [...mgrSel]) if (m !== '__none__' && clients.length && !_allManagers().includes(m)) mgrSel.delete(m); _saveFilters(); _paintFilterBtns(); }
+function populateMonthDropdown(){ _paintFilterBtns(); }
+// 예전 방식 호출 호환: 값 하나만 선택 ('' = 전체)
+function setManagerFilter(val){ mgrSel = new Set(val ? [val] : []); _saveFilters(); _paintFilterBtns(); refreshAll(); }
+function setMonthFilter(val){ monthSel = new Set(val ? [val] : []); _saveFilters(); _paintFilterBtns(); refreshAll(); }
+function filterByManager(list){
+  if (!mgrSel.size) return list;
+  return list.filter(c => mgrSel.has(String(c.manager||'').trim() || '__none__'));
 }
 
-
-// ─── 월(기간) 필터 ───────────────────────────────────────
-let monthFilter = '';
-function populateMonthDropdown() {
-  const sel = document.getElementById('month-filter');
-  if (!sel) return;
-  const months = [...new Set(orders.map(o=>o.date?.slice(0,7)).filter(Boolean))].sort().reverse();
-  sel.innerHTML = '<option value="">전체 기간</option>' +
-    months.map(m=>{
-      const lbl = m.slice(0,4)+'년 '+parseInt(m.slice(5))+'월';
-      return `<option value="${m}"${m===monthFilter?' selected':''}>${lbl}</option>`;
-    }).join('');
-  sel.style.color = monthFilter ? 'var(--grn-dk)' : 'var(--txt)';
-  sel.style.borderColor = monthFilter ? 'var(--grn)' : 'var(--bdr2)';
-  sel.style.fontWeight = monthFilter ? '700' : '600';
-}
-function setMonthFilter(val) {
-  monthFilter = val;
-  populateMonthDropdown();
-  refreshAll();
-}
 
 // ═══════════════════════════════════════════════════════
 //  DATA
@@ -1363,20 +1434,19 @@ function _renderHomeBase() {
   const allClients = filterByManager(clients);
   const active = allClients.filter(c=>c.status==='active');
   const now=new Date();
-  // 월 필터가 지정되어 있으면 해당 월을 "이번 달"로 사용, 아니면 현재 월
-  const useY = monthFilter ? parseInt(monthFilter.slice(0,4),10) : now.getFullYear();
-  const useM = monthFilter ? parseInt(monthFilter.slice(5,7),10)-1 : now.getMonth();
+  // 기간 필터(복수)가 있으면 선택한 달들, 없으면 이번 달
+  const curYM = todayYMD().slice(0,7);
   const baseOrders = filterOrdersByManager(orders);
-  const mo=baseOrders.filter(o=>{const d=new Date(o.date||'');return d.getMonth()===useM&&d.getFullYear()===useY;});
+  const mo = baseOrders.filter(o => monthSel.size ? true : o.date?.slice(0,7) === curYM);
   const moClientIds=[...new Set(mo.map(o=>o.clientId))];
   const noOrderThisMonth=active.filter(c=>!moClientIds.includes(c.id));
-  const mgrLabel = managerFilter ? ` (${managerFilter})` : '';
-  const monthLbl = monthFilter ? `${useY}년 ${useM+1}월 발주` : '이번 달 발주';
+  const mgrLabel = mgrSel.size ? ` (${mgrLabelText()})` : '';
+  const monthLbl = monthSel.size ? `${monthLabelText()} 발주` : '이번 달 발주';
   document.getElementById('stat-grid').innerHTML=`
     <div class="stat"><div class="stat-l">전체 거래처${mgrLabel}</div><div class="stat-v">${allClients.length}</div><div class="stat-s">거래중 ${active.length}곳</div></div>
     <div class="stat" style="cursor:pointer;" onclick="openMonthModal('ordered')"><div class="stat-l">${monthLbl} ›</div><div class="stat-v">${moClientIds.length}<span style="font-size:14px;font-weight:400">곳</span></div><div class="stat-s">${mo.reduce((s,o)=>s+(o.qty||0),0)}kg · ${mo.length}건</div></div>
     <div class="stat" style="cursor:pointer;" onclick="openMonthModal('none')"><div class="stat-l">미발주 거래처 ›</div><div class="stat-v" style="color:${noOrderThisMonth.length>0?'var(--amb)':'inherit'}">${noOrderThisMonth.length}<span style="font-size:14px;font-weight:400">곳</span></div><div class="stat-s">${monthFilter?'해당 월 기준':'거래중 기준'}</div></div>
-    <div class="stat" style="cursor:pointer;" onclick="openOverdueModal()"><div class="stat-l">이탈 ›</div><div class="stat-v" style="color:${active.filter(isOD).length>0?'var(--red)':'inherit'}">${active.filter(isOD).length}<span style="font-size:14px;font-weight:400">곳</span></div><div class="stat-s">주기 초과</div></div>`;
+    <div class="stat" style="cursor:pointer;" onclick="openOverdueModal()"><div class="stat-l">휴면 ›</div><div class="stat-v" style="color:${active.filter(isOD).length>0?'var(--red)':'inherit'}">${active.filter(isOD).length}<span style="font-size:14px;font-weight:400">곳</span></div><div class="stat-s">${churnDays()}일 초과 무발주</div></div>`;
   const tmCids=[...new Set(mo.map(o=>o.clientId))];
   document.getElementById('home-month').innerHTML=tmCids.length
     ?tmCids.slice(0,5).map(cid=>{const c=clients.find(x=>x.id===cid);if(!c)return'';const kg=mo.filter(o=>o.clientId===cid).reduce((s,o)=>s+(o.qty||0),0);return`<div onclick="openOrderDetail(${c.id})" style="display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid var(--bdr);font-size:13px;cursor:pointer;" onmousedown="this.style.opacity='.7'" onmouseup="this.style.opacity='1'" ontouchstart="this.style.opacity='.7'" ontouchend="this.style.opacity='1'"><span>${c.name}</span><div style="display:flex;align-items:center;gap:5px;"><span style="font-weight:700;color:var(--grn-dk)">${kg}kg</span><span style="font-size:10px;color:var(--muted)">›</span></div></div>`;}).join('')+(tmCids.length>5?`<div onclick="openMonthModal('ordered')" style="font-size:11px;color:var(--muted);padding-top:5px;cursor:pointer;">외 ${tmCids.length-5}곳 더보기 →</div>`:'')
@@ -1389,7 +1459,7 @@ function _renderHomeBase() {
   BEANS.forEach(b=>bc[b]=0);
   baseOrders.forEach(o=>{ if(o.bean && BEANS.includes(o.bean)) bc[o.bean]+=(o.qty||0); });
   renderBeansPie(bc);
-  const mc={};baseOrders.forEach(o=>{const c=clients.find(x=>x.id===o.clientId);const mgr=c?.manager||'미지정';mc[mgr]=(mc[mgr]||0)+(o.qty||0);});
+  const mc={};baseOrders.forEach(o=>{const mgr=mgrName(mgrOfOrder(o));mc[mgr]=(mc[mgr]||0)+(o.qty||0);});
   const ms=Object.entries(mc).sort((a,b)=>b[1]-a[1]);const mmax=ms[0]?.[1]||1;
   document.getElementById('home-managers').innerHTML=ms.slice(0,6).map(([mgr,kg],i)=>`<div class="bar-row"><div class="bar-lbl">${mgr}</div><div class="bar-bg"><div class="bar-fill" style="width:${Math.round(kg/mmax*100)}%;background:${BC[(i+2)%BC.length]}"><span>${kg}</span></div></div><div class="bar-num">${kg}kg</div></div>`).join('')||'<div class="no-data">없음</div>';
   renderOverdueWeekBtns();
@@ -2125,7 +2195,7 @@ function renderAnalytics() {
   const targetOrders = analyticsClient
     ? orders.filter(o=>o.clientId===analyticsClient.id)  // 특정 거래처는 전체 발주에서
     : baseOrders;
-  const mgrLabel = managerFilter ? `[${mgrName(managerFilter)}] ` : '';
+  const mgrLabel = mgrSel.size ? `[${mgrLabelText()}] ` : '';
   const label = analyticsClient ? analyticsClient.name+' ' : mgrLabel;
   document.getElementById('a-month-title').textContent = label+'월별 발주 현황';
   document.getElementById('a-week-title').textContent = label+'주차별 패턴 (최근 20주)';
@@ -2418,13 +2488,12 @@ async function deleteOrder(){
 // ═══════════════════════════════════════════════════════
 function openMonthModal(tab='ordered') {
   const now=new Date();
-  const y = monthFilter ? parseInt(monthFilter.slice(0,4),10) : now.getFullYear();
-  const m = monthFilter ? parseInt(monthFilter.slice(5,7),10)-1 : now.getMonth();
-  const mo=filterOrdersByManager(orders).filter(o=>{const d=new Date(o.date||'');return d.getMonth()===m&&d.getFullYear()===y;});
+  const curYM = todayYMD().slice(0,7);
+  const mo = filterOrdersByManager(orders).filter(o => monthSel.size ? true : o.date?.slice(0,7) === curYM);
   const active=filterByManager(clients).filter(c=>c.status==='active');
   const orderedIds=[...new Set(mo.map(o=>o.clientId))];
   const notOrdered=active.filter(c=>!orderedIds.includes(c.id));
-  const mn=`${y}년 ${m+1}월`;
+  const mn = monthSel.size ? monthLabelText() : `${now.getFullYear()}년 ${now.getMonth()+1}월`;
 
   function tabHTML(cur) {
     const ordBtn=`<button onclick="monthModalSwitch('ordered')" style="flex:1;padding:8px 0;font-size:13px;font-weight:700;border:none;border-radius:var(--r) 0 0 var(--r);cursor:pointer;background:${cur==='ordered'?'var(--grn)':'var(--surf2)'};color:${cur==='ordered'?'#fff':'var(--muted)'};">발주 ${orderedIds.length}곳</button>`;
@@ -2501,6 +2570,7 @@ function monthModalSwitch(tab) {
 //  HOME MODAL: 지연 주의 거래처 목록
 // ═══════════════════════════════════════════════════════
 function openOverdueModal() {
+  { const t = document.querySelector('#sh-overdue .sh-title'); if (t) t.textContent = '휴면 거래처'; }
   const active=filterByManager(clients).filter(c=>c.status==='active');
   const useActual = overdueMode==='actual';
   let od;
@@ -2530,7 +2600,7 @@ function openOverdueModal() {
       ${[30,60,90,120].map(w=>`
         <button onclick="setChurnView(${w})" style="padding:5px 12px;font-size:12px;font-weight:700;border-radius:100px;border:1.5px solid ${churnDays()===w?'var(--red)':'var(--bdr2)'};background:${churnDays()===w?'var(--red)':'var(--surf2)'};color:${churnDays()===w?'#fff':'var(--muted)'};cursor:pointer;">${w}일</button>
       `).join('')}
-      <span style="font-size:11px;color:var(--muted);margin-left:2px;">(${churnDays()}일 이상 무발주 · 슬라이더는 이 화면에만)</span>
+      <span style="font-size:11px;color:var(--muted);margin-left:2px;">(${churnDays()}일 초과 무발주 · 슬라이더는 이 화면에만)</span>
     </div>`;
 
   const actualHint = useActual ? `<div style="margin-bottom:10px;padding:8px 10px;background:var(--surf2);border-radius:8px;font-size:11px;color:var(--muted);line-height:1.5;">거래처별 실제 발주 간격 평균을 초과한 거래처만 표시 (발주 2회 이상)</div>` : '';
@@ -3451,7 +3521,7 @@ function runAIInsights(){
 
     // 3. 지연 거래처
     const overdue=baseClients.filter(isOD);
-    if(overdue.length) insights.push({icon:'⏰',title:`이탈 거래처 (${churnDays()}일 이상 무발주)`,items:overdue.slice(0,5).map(c=>`<strong>${c.name}</strong> · ${c.manager||'-'}`),color:'var(--red)',why:`마지막 발주 후 ${churnDays()}일 이상 발주가 없는 거래중 거래처입니다. 기준 일수는 시트 설정 탭 CHURN_DAYS(팀 공통)이고, 홈 슬라이더로 이 화면에서만 30~120일로 바꿔 볼 수 있습니다.`});
+    if(overdue.length) insights.push({icon:'⏰',title:`휴면 거래처 (${churnDays()}일 초과 무발주)`,items:overdue.slice(0,5).map(c=>`<strong>${c.name}</strong> · ${c.manager||'-'}`),color:'var(--red)',why:`마지막 발주 후 ${churnDays()}일 이상 발주가 없는 거래중 거래처입니다. 기준 일수는 시트 설정 탭 CHURN_DAYS(팀 공통)이고, 홈 슬라이더로 이 화면에서만 30~120일로 바꿔 볼 수 있습니다.`});
 
     // 4. 다음 30일 예측 발주량 (v30 통합 엔진)
     {
@@ -3618,7 +3688,7 @@ function switchPage(name, btn) {
   if (name === 'orders') renderOrders();
   if (name === 'analytics') renderAnalytics();
   if (name === 'inventory') renderInventory();
-  if (name === 'settings') { renderNoticeMgmt(); renderHealth(); renderV31Settings(); }
+  if (name === 'settings') { renderNoticeMgmt(); renderHealth(); renderRuleEditor(); renderV31Settings(); }
   // 탭 변경 시 history에 기록
   if (name !== 'home') {
     _pushState('tab:' + name);
@@ -3841,8 +3911,8 @@ function openWeekOrders(wkKey, range, startISO, endISO, wNum) {
 // ═══════════════════════════════════════════════════════
 //  v30 CORE — 날짜(KST) · 인덱스 · IndexedDB · 동기화 · 예측 엔진
 // ═══════════════════════════════════════════════════════
-const APP_VERSION = '31.0.0';
-const APP_BUILD   = '2026-11-18';
+const APP_VERSION = '32.0.0';
+const APP_BUILD   = '2026-12-01';
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx1Tqel3145jjoGOZzGRXGiCQAoV_Rx3QniZjXVoGGXms_rnWkCOp1ynDEGUCoHxC2zBA/exec';
 const LEGACY_API_URLS = ['https://script.google.com/macros/s/AKfycby2MgEd72vRd8OnpFgqKNLL_hUyWCIVEX-L_rCwQ9ETsShl__t6ZgwLwmJMK8PHl6Hicw/exec',
   'https://script.google.com/macros/s/AKfycbya6V673E3lHwLdnABAMWIGxift-rG7vGlXc-j3aMJYs80Oc9pcJ4x7psuq8t_BI0nhsQ/exec'];
@@ -3907,12 +3977,28 @@ function lastOrder(cid){
   return r[r.length-1] || null;
 }
 const NO_MGR = '__none__';
-function mgrOfOrder(o){ return String(getClient(o.clientId)?.manager || '').trim() || NO_MGR; }
+// 매출 집계 담당자: 판매 당시 담당자(매출실적_row) 우선, 없으면 거래처 탭 현재 담당자
+function salesMgrSource(){ return String(EXTRA.settings?.SALES_MGR_SOURCE || 'sales') === 'client' ? 'client' : 'sales'; }
+function mgrOfOrder(o){
+  if (o.mgr !== undefined && salesMgrSource() === 'sales') return o.mgr || NO_MGR;
+  return String(getClient(o.clientId)?.manager || '').trim() || NO_MGR;
+}
+// 한 거래처의 기간 실적 중 현재 담당자 필터에 해당하는 몫만
+function sumActualMgr(cid, s, e, mg){
+  if (!mg) return sumActual(cid, s, e);
+  let kg=0, rev=0; const days = new Set();
+  for (const o of ordersOf(cid)) {
+    if (o.date < s) continue; if (o.date > e) break;
+    if (!mgrIn(mgrOfOrder(o))) continue;
+    kg += o.qty||0; rev += o.amount||(o.qty*o.price)||0; if ((o.qty||0) > 0) days.add(o.date);
+  }
+  return { kg, rev, cnt:days.size };
+}
 function mgrName(m){ return !m ? '전체 담당자' : m === NO_MGR ? '담당자 미지정' : m; }
 function filterOrdersByManager(list){
   let result = list;
-  if (managerFilter) result = result.filter(o => mgrOfOrder(o) === managerFilter);
-  if (monthFilter)   result = result.filter(o => o.date?.slice(0,7) === monthFilter);
+  if (mgrSel.size)   result = result.filter(o => mgrIn(mgrOfOrder(o)));
+  if (monthSel.size) result = result.filter(o => monthIn(o.date));
   return result;
 }
 
@@ -3950,8 +4036,10 @@ function normalizeOrder(o){
   const amount = parseNum(o.amount) || parseNum(o.revenue) || Math.round(ea*price);
   let cid = o.clientId;
   if (cid !== '' && cid != null && !isNaN(Number(cid))) cid = Number(cid);
-  return { id:o.id, clientId:cid, clientName:o.clientName||'', date:normalizeDate(o.date), qty, ea, unit, product, price, amount, calc:Math.round(ea*price),
+  const r = { id:o.id, clientId:cid, clientName:o.clientName||'', date:normalizeDate(o.date), qty, ea, unit, product, price, amount, calc:Math.round(ea*price),
            bean, memo:o.memo||'', updatedAt:o.updatedAt||'' };
+  if (o.mgr !== undefined && o.mgr !== null) r.mgr = String(o.mgr).trim();   // 판매 당시 담당자 (거래처 탭과 다를 때만 옴)
+  return r;
 }
 function normalizeClientV3(c){
   const n = normalizeClientRecord(c);
@@ -4069,6 +4157,12 @@ async function syncNow(force){
         const n = normalizeClientV3(c);
         return mergeClientDetails(n, prevById.get(String(n.id)) || null);
       }).filter(c => c && c.name && String(c.name).trim());
+      const seenId = new Map(); EXTRA.dupClients = [];
+      clients = clients.filter(c => {
+        const k = String(c.id);
+        if (seenId.has(k)) { EXTRA.dupClients.push({ id:c.id, keep:seenId.get(k), drop:c.name }); return false; }
+        seenId.set(k, c.name); return true;
+      });
       nextCid = maxId(clients)+1;
     }
     if (data.orders?.length) {
@@ -4309,7 +4403,7 @@ function renderPeriodForecast(){
   const cal = getCalibration();
   const rows = [];
   for (const c of fcTargets()) {
-    const act = S <= today ? sumActual(c.id, S, E < today ? E : today) : { kg:0, rev:0, cnt:0 };
+    const act = S <= today ? sumActualMgr(c.id, S, E < today ? E : today, analyticsClient ? '' : managerFilter) : { kg:0, rev:0, cnt:0 };
     const ex = E >= tmr ? expectClient(c.id, S, E, tmr) : { kg:0, rev:0, cnt:0, dates:[], f:forecastClient(c.id, tmr) };
     const f = ex.f;
     const expKg = ex.kg * cal.factor, expRev = ex.rev * cal.factor;
@@ -4330,7 +4424,7 @@ function renderPeriodForecast(){
       if (!o.date || o.date < S || o.date > endA) continue;
       const k = String(o.clientId); if (seen.has(k)) continue;
       const c = getClient(o.clientId);
-      if (managerFilter && mgrOfOrder(o) !== managerFilter) continue;
+      if (!mgrIn(mgrOfOrder(o))) continue;
       if (pfGrade && (c?.grade||'') !== pfGrade) continue;
       let r = extra.get(k);
       if (!r) { r = { id:o.clientId, name:(c?.name || o.clientName || '미등록') + (c ? (c.status==='inactive' ? ' (종료)' : '') : ' (미등록)'), manager:c?.manager || '미지정', grade:c?.grade||'',
@@ -4361,7 +4455,7 @@ function renderPeriodForecast(){
   const confDot = r => { const c = CONF_LABEL[r.conf] || CONF_LABEL.single; return `<span style="color:${c[1]};font-weight:700;">● ${c[0]}</span>`; };
 
   body.innerHTML = `
-    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${managerFilter?mgrName(managerFilter)+' · ':''}${S} ~ ${E} (${periodDays}일) · ${rows.length}곳${pfGrade?` · ${pfGrade}등급`:''}${risky?` · <span style="color:var(--red);">이탈 위험 ${risky}곳</span>`:''}</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">${mgrSel.size?mgrLabelText()+' · ':''}${S} ~ ${E} (${periodDays}일) · ${rows.length}곳${pfGrade?` · ${pfGrade}등급`:''}${risky?` · <span style="color:var(--red);">이탈 위험 ${risky}곳</span>`:''}</div>
     <div class="pf-total">
       <div class="pf-total-kg">${Math.round(aKg+eKg).toLocaleString()}<small>kg</small></div>
       <div class="pf-total-rev">₩${fmtKRW(aRev+eRev)}</div>
@@ -4502,7 +4596,7 @@ function renderTargets(){
   const el = document.getElementById('home-targets');
   if (!el) return;
   const today = todayYMD(), ym = today.slice(0,7);
-  const T = (EXTRA.targets||[]).filter(t => t.month === ym && (!managerFilter || t.manager === managerFilter));
+  const T = (EXTRA.targets||[]).filter(t => t.month === ym && mgrIn(t.manager));
   if (!T.length) {
     el.innerHTML = (EXTRA.version && !(EXTRA.targets||[]).length) ? `<div class="hint-line">시트 '목표' 탭에 이번 달 담당자별 목표를 넣으면 여기에 달성률이 표시됩니다.</div>` : '';
     return;
@@ -4511,9 +4605,9 @@ function renderTargets(){
   const cal = getCalibration();
   const rows = T.map(t => {
     let aKg=0, aRev=0, eKg=0, eRev=0;
-    for (const c of clients) {
+    for (const o of orders) { if (o.date >= mStart && o.date <= today && mgrOfOrder(o) === t.manager) { aKg += o.qty||0; aRev += o.amount||0; } }   // 실적: 판매 당시 담당자
+    for (const c of clients) {                                                                                                                    // 남은 기간 예측: 현재 담당자
       if ((c.manager||'') !== t.manager) continue;
-      const a = sumActual(c.id, mStart, today); aKg += a.kg; aRev += a.rev;
       if (c.status === 'active' && tmr <= mEnd) { const e = expectClient(c.id, mStart, mEnd, tmr); eKg += e.kg*cal.factor; eRev += e.rev*cal.factor; }
     }
     const useRev = t.rev > 0, goal = useRev ? t.rev : t.kg, act = useRev ? aRev : aKg, proj = act + (useRev ? eRev : eKg);
@@ -4553,6 +4647,7 @@ async function renderHealth(){
   el.innerHTML = `
     <div class="hl-row"><span>거래처 / 발주</span><b>${clients.length.toLocaleString()}곳 / ${orders.length.toLocaleString()}건</b></div>
     <div class="hl-row"><span>기기 저장소</span><b>IndexedDB ${usage}</b></div>
+    <div class="hl-row"><span>거래처 탭 id 중복</span><b style="color:${(EXTRA.dupClients||[]).length?'var(--red)':'var(--grn-dk)'}">${(EXTRA.dupClients||[]).length ? (EXTRA.dupClients||[]).map(d => `${d.id}: '${d.drop}' 제외 ('${d.keep}' 사용)`).join(' · ') : '없음'}</b></div>
     <div class="hl-row"><span>발주 id 중복</span><b style="color:${dup?'var(--red)':'var(--grn-dk)'}">${dup ? dup.toLocaleString()+'건 — Apps Script setupV3() 실행 필요' : '없음'}</b></div>
     <div class="hl-row"><span>예측 적중률 (최근 ${cal.months.length}개월)</span><b>${cal.wape!=null ? Math.max(0,Math.round((1-cal.wape)*100))+'% · 합계 오차 ±'+Math.round(cal.aggErr*100)+'%' : '데이터 부족'}</b></div>
     <div class="hl-row"><span>계절 보정</span><b>${seasonalTable() ? '적용 중' : '13개월 데이터 이후 자동 적용'}</b></div>
@@ -4603,6 +4698,8 @@ function revenueCheckHTML(){
     <div class="hl-row"><span>홈 '월별 매출' (전체 발주)</span><b>${W(all)}</b></div>
     <div class="hl-row"><span>└ 종료 거래처 발주</span><b>${W(inact)}</b></div>
     <div class="hl-row"><span>└ 거래처 탭에 없는 거래처</span><b>${W(unreg)}</b></div>
+    ${(() => { let n=0, k=0; const ids=new Set(); for (const o of orders) { if (o.mgr === undefined || o.date?.slice(0,7) !== ym) continue; n++; k += o.qty||0; ids.add(String(o.clientId)); }
+      return `<div class="hl-row"><span>└ 판매 당시 담당자 ≠ 거래처 탭 담당자</span><b>${ids.size}곳 · ${n}건 · ${r1(k)}kg</b></div>`; })()}
     <div class="hl-row"><span>└ 담당자 미지정</span><b>${W(nomgr)}</b></div>
     <div class="hl-row"><span>이전 버전 방식 (수량×단가)</span><b>${W(calcAll)}</b></div>
     <div class="hl-row"><span>매출실적 금액 ≠ 수량×단가 (전체 기간)</span><b>${diffRows.toLocaleString()}행 · ${diffSum>=0?'+':''}${W(diffSum)}</b></div>`;
@@ -4803,7 +4900,7 @@ function renderWeather(){
 //  v31 — 팀 설정 · 예측 엔진(TSB/8주/조합) · 유형별 보정 · 계절·명절 · 신규 유입
 //        · 이탈 신호 6종 · 단계·기한 · 기대 손실 · 홈 핵심 지표
 // ═══════════════════════════════════════════════════════
-const V31_DEF = { CHURN_DAYS:90, STAGE_WATCH:1.3, STAGE_WARN:1.5, STAGE_RISK:2.5, QTY_DROP:0.7, CONTACT_GAP:60,
+const V31_DEF = { CHURN_DAYS:90, STAGE_WATCH:1.3, STAGE_WARN:1.5, STAGE_RISK:2.5, NEW_MAX_ORDERS:2, IRREG_MAX_ORDERS:2, QTY_DROP:0.7, CONTACT_GAP:60,
   LOSS_MONTHS:12, NEW_DAYS:90, DUE_WATCH:3, DUE_WARN:7, DUE_RISK:14 };
 function S(k){ const v = parseFloat(EXTRA.settings?.[k]); return isFinite(v) && v > 0 ? v : V31_DEF[k]; }
 function settingStr(k, d){ const v = EXTRA.settings?.[k]; return (v === undefined || v === null || v === '') ? d : String(v); }
@@ -4831,7 +4928,7 @@ function setOverdueWeeks(w){ setChurnView(w); }
 function isOD(c){
   if (excludedIds().has(String(c.id))) return false;
   const l = lastOrder(c.id); if (!l) return false;
-  return daysAgo(l.date) >= churnDays();
+  return daysAgo(l.date) > churnDays();   // 휴면: 마지막 발주 후 N일 초과
 }
 
 // ── 엔진 선택 ──
@@ -5104,7 +5201,9 @@ const STAGES = {
   watch: { label:'관심', tone:'var(--amb)',    p:0.15, due:'DUE_WATCH', act:'안부 전화, 재고·원두 상태 확인' },
   warn:  { label:'경고', tone:'#D85A30',       p:0.30, due:'DUE_WARN',  act:'방문: 추출 점검·장비 상태 확인, 시즌 메뉴 제안' },
   risk:  { label:'위험', tone:'var(--red)',    p:0.55, due:'DUE_RISK',  act:'팀장 공유, 샘플·레시피 가이드 제공, 단가·배송 조건 재검토' },
-  churn: { label:'이탈', tone:'var(--muted)',  p:1,    act:'이탈 사유 기록, 재접촉 일정 잡기' }
+  churn: { label:'휴면', tone:'var(--muted)',  p:1,    act:'휴면 사유 기록, 재접촉 일정 잡기' },
+  newc:  { label:'신규', tone:'#185FA5',       p:0.10 },
+  irreg: { label:'비정기', tone:'#7F77DD',     p:0.20 }
 };
 const PRICE_WORDS = /가격|단가|타사|경쟁|비싸|할인|인하/;
 function signalsOf(cid, asOf, opt){
@@ -5154,19 +5253,10 @@ function signalsOf(cid, asOf, opt){
 
   const on = sg.filter(x => x.on && x.k !== 'contact').length, qOn = sg[1].on;
   const cd = opt.churnDays || churnDays();
-  let stage = 'ok', mult = null;
-  const isNew = f.n <= 3 && diffDays(ev[0].d, dayStr(aN - 1)) <= S('NEW_DAYS');
+  const pat = patternOfEvents(ev, aN, f, cd);
+  let stage = pat.key, mult = pat.mult;
+  const isNew = pat.key === 'newc';
   if (excludedIds().has(String(cid))) stage = 'excluded';
-  else if (days >= cd) stage = 'churn';
-  else if (f.cycle) {
-    const r = f.ratio;
-    if (r >= S('STAGE_RISK') || pon) { stage = 'risk'; mult = r >= S('STAGE_RISK') ? S('STAGE_RISK') : null; }
-    else if (r >= S('STAGE_WARN') || on >= 2) { stage = 'warn'; mult = r >= S('STAGE_WARN') ? S('STAGE_WARN') : null; }
-    else if (r >= S('STAGE_WATCH') || qOn) { stage = 'watch'; mult = r >= S('STAGE_WATCH') ? S('STAGE_WATCH') : null; }
-  } else {
-    if (days > S('NEW_DAYS')) stage = 'warn';
-    else if (days > 30) stage = 'watch';
-  }
   let start = null, deadline = null, handled = false, overdue = false;
   if (STAGES[stage]?.due) {
     start = mult ? addDaysYMD(f.last, Math.ceil(mult * f.cycle)) : (f.cycle ? f.last : addDaysYMD(f.last, 30));
@@ -5229,17 +5319,170 @@ function churnBoard(){
 }
 function churnLogOf(cid){ return (EXTRA.churnLog||[]).filter(x => String(x.clientId) === String(cid)).sort((a,b) => String(b.date).localeCompare(String(a.date)))[0] || null; }
 
+
+// ═══════════════════════════════════════════════════════
+//  거래처 발주 패턴 구분 (v32) — 설정 탭 기준값으로 판정, 위에서부터 먼저 맞는 것
+//   휴면  : 마지막 발주 후 CHURN_DAYS일 초과
+//   신규  : 첫 발주 후 NEW_DAYS일 이내 + 발주 NEW_MAX_ORDERS번 이하
+//   비정기: 발주 IRREG_MAX_ORDERS번 이하 (주기 확인 불가)
+//   위험  : 경과일 > 평소 주기 × STAGE_RISK
+//   경고  : 경과일 > 평소 주기 × STAGE_WARN
+//   관심  : 경과일 > 평소 주기 × STAGE_WATCH
+//   정상  : 그 외 (평소 주기 × STAGE_WATCH 이내)
+//   '발주 횟수' = 발주한 날짜 수 (같은 날 여러 품목은 1번), 반품만 있는 날 제외
+// ═══════════════════════════════════════════════════════
+const PATTERN_ORDER = ['risk','warn','watch','ok','newc','irreg','churn','none'];
+const PATTERN_LABEL = { risk:'위험', warn:'경고', watch:'관심', ok:'정상', newc:'신규', irreg:'비정기', churn:'휴면', none:'발주 없음' };
+function patternOfEvents(ev, aN, f, cd){
+  if (!ev.length) return { key:'none', mult:null };
+  const last = ev[ev.length-1], days = aN - 1 - last.n, n = ev.length;
+  if (days > (cd || teamChurnDays())) return { key:'churn', mult:null, days, n };
+  if (n <= S('NEW_MAX_ORDERS') && (aN - 1 - ev[0].n) <= S('NEW_DAYS')) return { key:'newc', mult:null, days, n };
+  if (n <= S('IRREG_MAX_ORDERS') || !f || !f.cycle) return { key:'irreg', mult:null, days, n };
+  const r = days / f.cycle;
+  if (r > S('STAGE_RISK'))  return { key:'risk',  mult:S('STAGE_RISK'),  days, n, r };
+  if (r > S('STAGE_WARN'))  return { key:'warn',  mult:S('STAGE_WARN'),  days, n, r };
+  if (r > S('STAGE_WATCH')) return { key:'watch', mult:S('STAGE_WATCH'), days, n, r };
+  return { key:'ok', mult:null, days, n, r };
+}
+let _pat = null;
+function patternBoard(){
+  const key = v31Key() + '|' + managerFilter;
+  if (_pat && _pat.key === key) return _pat.v;
+  const asOf = tomorrowYMD(), aN = dayNum(asOf), by = {}; PATTERN_ORDER.forEach(k => by[k] = []);
+  let total = 0;
+  for (const c of filterByManager(clients)) {
+    if (c.status !== 'active') continue;
+    total++;
+    const ev = clientEvents(c.id).filter(e => e.n < aN), f = ev.length ? forecastClient(c.id, asOf) : null;
+    const p = patternOfEvents(ev, aN, f, churnDays());
+    by[p.key].push({ c, p, f, last: ev.length ? ev[ev.length-1].d : '' });
+  }
+  by.risk.sort((a,b) => b.p.r - a.p.r); by.warn.sort((a,b) => b.p.r - a.p.r); by.watch.sort((a,b) => b.p.r - a.p.r);
+  by.churn.sort((a,b) => a.p.days - b.p.days); by.newc.sort((a,b) => (b.last||'').localeCompare(a.last||'')); by.irreg.sort((a,b) => a.p.days - b.p.days);
+  const v = { by, total };
+  _pat = { key, v };
+  return v;
+}
+let _patView = localStorage.getItem('crm_pat_view') || 'contact', _patLimit = 30;
+function setPatView(k){ _patView = _patView === k ? '' : k; _patLimit = 30; try { localStorage.setItem('crm_pat_view', _patView); } catch(e) {} renderPatternCard(); }
+function renderPatternCard(){
+  const el = document.getElementById('home-pattern'); if (!el) return;
+  const { by, total } = patternBoard();
+  const groups = { all:null, contact:['risk','warn'], watch:['watch'], newc:['newc'], ok:['ok'], irreg:['irreg'], churn:['churn'] };
+  const cnt = k => k === 'all' ? total : groups[k].reduce((s,g) => s + by[g].length, 0);
+  const tiles = [
+    ['all', '총 거래처', 'var(--txt)', `거래중${by.none.length ? ` · 발주 없음 ${by.none.length}` : ''}`],
+    ['contact', '연락 필요', 'var(--red)', `위험 ${by.risk.length} · 경고 ${by.warn.length}`],
+    ['watch', '관심', 'var(--amb)', `주기 ${S('STAGE_WATCH')}배 초과`],
+    ['newc', '신규', '#185FA5', `${S('NEW_DAYS')}일 이내`],
+    ['ok', '정상', 'var(--grn-dk)', '주기 안 발주'],
+    ['irreg', '비정기', '#7F77DD', `발주 ${S('IRREG_MAX_ORDERS')}번 이하`],
+    ['churn', '휴면', 'var(--muted)', `${churnDays()}일 초과`]
+  ];
+  let list = [];
+  if (_patView) list = (_patView === 'all' ? PATTERN_ORDER : groups[_patView]).flatMap(g => by[g]);
+  const row = x => {
+    const st = x.p.key, tone = (STAGES[st] || {}).tone || 'var(--muted)';
+    const sub = x.p.key === 'none' ? '발주 기록 없음'
+      : x.f && x.f.cycle && (x.p.n > S('IRREG_MAX_ORDERS')) ? `마지막 ${fmtMD(x.last)} · ${x.p.days}일째 · 평소 ${x.f.cycle}일 (${(x.p.days/x.f.cycle).toFixed(1)}배)`
+      : `마지막 ${fmtMD(x.last)} · ${x.p.days}일째 · 발주 ${x.p.n}번`;
+    return `<div class="td-row" onclick="openOrderDetail(${jsArg(x.c.id)})">
+      <span class="pat-tag" style="background:${tone}">${PATTERN_LABEL[st]}</span>
+      <div style="flex:1;min-width:0;"><div class="td-name">${x.c.name}</div><div class="td-sub">${x.c.manager||'미지정'} · ${sub}</div></div>${telLink(x.c.phone)}
+    </div>`;
+  };
+  el.innerHTML = `<div class="sec-title">거래처 발주 패턴 <button class="info-btn" onclick="openPatternRules()" aria-label="구분 기준 보기">기준 ⓘ</button></div>
+  <div class="card"><div class="card-bd">
+    <div class="pat-grid">${tiles.map(([k, l, tone, sub]) => `<button class="pat-tile${_patView===k?' on':''}" onclick="setPatView('${k}')" aria-pressed="${_patView===k}">
+      <span class="pat-l">${l}</span><span class="pat-v" style="color:${tone}">${cnt(k).toLocaleString()}</span><span class="pat-s">${sub}</span></button>`).join('')}</div>
+    ${_patView ? `<div class="pat-list">
+      ${list.length ? list.slice(0, _patLimit).map(row).join('') : '<div class="no-data">해당 거래처가 없습니다</div>'}
+      ${list.length > _patLimit ? `<button class="td-more" onclick="_patLimit+=100;renderPatternCard()">${list.length-_patLimit}곳 더 보기</button>` : ''}
+    </div>` : `<div class="pf-note" style="margin:8px 0 0;">칸을 누르면 해당 거래처 목록이 열립니다.</div>`}
+  </div></div>`;
+}
+function patternRulesHTML(){
+  const R = [
+    ['휴면', 'var(--muted)', `마지막 발주 후 <b>${teamChurnDays()}일 초과</b>${churnDays() !== teamChurnDays() ? ` (이 기기 화면: ${churnDays()}일)` : ''}`],
+    ['신규', '#185FA5', `첫 발주 후 <b>${S('NEW_DAYS')}일 이내</b>이고 발주 <b>${S('NEW_MAX_ORDERS')}번 이하</b>`],
+    ['비정기', '#7F77DD', `발주 <b>${S('IRREG_MAX_ORDERS')}번 이하</b> — 주기를 확인할 수 없음`],
+    ['위험', 'var(--red)', `평소 주기의 <b>${S('STAGE_RISK')}배</b>를 넘도록 발주 없음`],
+    ['경고', '#D85A30', `평소 주기의 <b>${S('STAGE_WARN')}배</b> 초과`],
+    ['관심', 'var(--amb)', `평소 주기의 <b>${S('STAGE_WATCH')}배</b> 초과`],
+    ['정상', 'var(--grn-dk)', `평소 주기의 ${S('STAGE_WATCH')}배 이내에 발주`]
+  ];
+  return `<div class="rule-list">${R.map((r, i) => `<div class="rule-row"><span class="rule-n">${i+1}</span><span class="pat-tag" style="background:${r[1]}">${r[0]}</span><span>${r[2]}</span></div>`).join('')}</div>
+    <div class="pf-note" style="margin-top:8px;line-height:1.6;">위에서부터 차례로 확인해 처음 맞는 구분으로 정합니다. 발주 횟수는 발주한 <b>날짜 수</b>입니다 (같은 날 여러 품목은 1번, 반품만 있는 날 제외). 평소 주기는 최근 발주 간격을 최근 쪽에 가중치를 두어 평균한 값이고, 너무 튀는 간격은 뺍니다. 거래중 거래처만 셉니다.</div>`;
+}
+function openPatternRules(){
+  const body = document.getElementById('sh-overdue-body'), title = document.querySelector('#sh-overdue .sh-title');
+  if (!body) return;
+  if (title) title.textContent = '거래처 구분 기준';
+  body.innerHTML = patternRulesHTML() + `<button class="btn sm" style="margin-top:10px;" onclick="closeSheet('sh-overdue');switchPage('settings', document.querySelector('.ni[onclick*=settings]'))">설정 탭에서 기준 바꾸기</button>`;
+  openSheetPWA('sh-overdue');
+}
+const _openOverdueModalOrig = typeof openOverdueModal === 'function' ? openOverdueModal : null;
+
+// ── 설정 탭: 구분 기준 편집 (시트 '설정' 탭에 저장 → 팀 전체 적용) ──
+const RULE_FIELDS = [
+  ['STAGE_RISK', '위험: 평소 주기의 몇 배 초과', 1.5, 6, 0.1, '배'],
+  ['STAGE_WARN', '경고: 평소 주기의 몇 배 초과', 1.1, 4, 0.1, '배'],
+  ['STAGE_WATCH', '관심: 평소 주기의 몇 배 초과', 1.0, 3, 0.1, '배'],
+  ['NEW_DAYS', '신규: 첫 발주 후 며칠 이내', 30, 180, 10, '일'],
+  ['NEW_MAX_ORDERS', '신규: 발주 횟수 이하', 1, 5, 1, '번'],
+  ['IRREG_MAX_ORDERS', '비정기: 발주 횟수 이하', 1, 5, 1, '번'],
+  ['CHURN_DAYS', '휴면: 마지막 발주 후 며칠 초과', 30, 180, 10, '일']
+];
+function renderRuleEditor(){
+  const el = document.getElementById('v32-rules'); if (!el) return;
+  el.innerHTML = `<div class="rule-form">${RULE_FIELDS.map(([k, l, mn, mx, st, u]) => `
+      <label class="rule-f"><span>${l}</span><span class="rule-in"><input type="number" id="rf-${k}" min="${mn}" max="${mx}" step="${st}" value="${k === 'CHURN_DAYS' ? teamChurnDays() : S(k)}"> ${u}</span></label>`).join('')}
+    </div>
+    <div id="rf-msg" class="pf-note"></div>
+    <div style="display:flex;gap:6px;margin:6px 0 12px;">
+      <button class="btn sm primary" onclick="saveRuleSettings()">저장 (팀 전체 적용)</button>
+      <button class="btn sm" onclick="resetRuleSettings()">기본값으로</button>
+    </div>
+    <div class="mini-l" style="margin-bottom:6px;">현재 적용 중인 구분 기준</div>
+    ${patternRulesHTML()}`;
+}
+function resetRuleSettings(){
+  const D = { STAGE_RISK:2.5, STAGE_WARN:1.5, STAGE_WATCH:1.3, NEW_DAYS:90, NEW_MAX_ORDERS:2, IRREG_MAX_ORDERS:2, CHURN_DAYS:90 };
+  Object.keys(D).forEach(k => { const i = document.getElementById('rf-' + k); if (i) i.value = D[k]; });
+  document.getElementById('rf-msg').textContent = '기본값을 넣었습니다. [저장]을 눌러야 적용됩니다.';
+}
+async function saveRuleSettings(){
+  const msg = document.getElementById('rf-msg'), v = {};
+  for (const [k, l, mn, mx] of RULE_FIELDS) {
+    const x = parseFloat(document.getElementById('rf-' + k)?.value);
+    if (!isFinite(x) || x < mn || x > mx) { msg.innerHTML = `<b style="color:var(--red)">${l}: ${mn}~${mx} 사이로 넣어주세요</b>`; return; }
+    v[k] = String(x);
+  }
+  if (!(+v.STAGE_WATCH < +v.STAGE_WARN && +v.STAGE_WARN < +v.STAGE_RISK)) { msg.innerHTML = '<b style="color:var(--red)">관심 &lt; 경고 &lt; 위험 순서로 커야 합니다</b>'; return; }
+  EXTRA.settings = { ...(EXTRA.settings||{}), ...v };
+  saveExtra(); _pat = null; _board = null; _stageP = null;
+  try { localStorage.removeItem('crm_churn_view'); } catch(e) {}
+  renderRuleEditor(); renderOverdueWeekBtns();
+  const j = await apiPost({ action:'saveSettings', data:v });
+  const m2 = document.getElementById('rf-msg');
+  if (m2) m2.innerHTML = j && j.ok ? '✅ 시트 설정 탭에 저장했습니다. 다른 기기는 다음 동기화 때 적용됩니다.'
+    : j && j.error ? `⚠ 이 기기에는 적용했지만 시트 저장 실패: ${j.error} (Apps Script v32로 교체·새 버전 배포 필요)`
+    : '⚠ 이 기기에는 적용했지만 시트에 저장하지 못했습니다 (오프라인).';
+  refreshAll();
+}
+
 // ═══════════════════════════════════════════════════════
 //  홈
 // ═══════════════════════════════════════════════════════
-function renderHome(){ _renderHomeBase(); renderKPI(); renderToday(); renderChurnBoard(); renderTargets(); }
+function renderHome(){ _renderHomeBase(); renderKPI(); renderPatternCard(); renderToday(); renderChurnBoard(); renderTargets(); }
 function wonShort(v){ v = Math.round(v||0); return Math.abs(v) >= 1e8 ? (v/1e8).toFixed(1) + '억' : Math.abs(v) >= 1e4 ? Math.round(v/1e4).toLocaleString() + '만' : v.toLocaleString(); }
 function scrollToId(id){ document.getElementById(id)?.scrollIntoView({ behavior:'smooth', block:'start' }); }
 
 function renderKPI(){
   const el = document.getElementById('home-kpi'); if (!el) return;
   const today = todayYMD(), tmr = tomorrowYMD(), ym = today.slice(0,7), [mS, mE] = monthRange(ym);
-  const inMgr = o => !managerFilter || mgrOfOrder(o) === managerFilter;
+  const inMgr = o => mgrIn(mgrOfOrder(o));
   const dIdx = parseInt(today.slice(8,10));
   const pd = parseYMD(mS); const pS = new Date(pd.getFullYear(), pd.getMonth()-1, 1).toYMD(), pE = addDaysYMD(pS, dIdx - 1);
   let rev = 0, prev = 0;
@@ -5252,7 +5495,7 @@ function renderKPI(){
   for (const c of T) if (c.status === 'active') { const v = expectClient(c.id, mS, mE, tmr).rev, m = String(c.manager||'').trim() || NO_MGR; exp += v; byM[m] = (byM[m]||0) + v; }
   const inf = inflowForPeriod(T, mS, mE, 'kpi|' + managerFilter);
   const proj = rev + exp + inf.rev;
-  const tg = (EXTRA.targets||[]).filter(t => t.month === ym && t.rev > 0 && (!managerFilter || t.manager === managerFilter));
+  const tg = (EXTRA.targets||[]).filter(t => t.month === ym && t.rev > 0 && mgrIn(t.manager));
   const goalRev = tg.reduce((s,t) => s + t.rev, 0), projT = tg.reduce((s,t) => s + (byM[t.manager]||0), 0);
   const d3 = addDaysYMD(today, 3); let dueN = 0, dueKg = 0;
   for (const c of T) { if (c.status !== 'active') continue; const f = forecastClient(c.id, tmr); if (!f || !f.cycle || f.ratio > 1.5) continue; if (businessDay(f.nextDue) <= d3) { dueN++; dueKg += f.qty; } }
@@ -5263,7 +5506,7 @@ function renderKPI(){
     ${tile('hq-card', '이번 달 매출', '₩' + wonShort(rev), chg === null ? `${dIdx}일까지 실적` : `전월 같은 기간 ${chg>=0?'+':''}${chg}%`, null)}
     ${tile('hq-card', '월말 예상', '₩' + wonShort(proj), goalRev ? `목표 대비 ${Math.round(projT/goalRev*100)}%${tg.length < 5 && !managerFilter ? ` (${tg.map(t=>t.manager).join('·')})` : ''}` : `예측 엔진: ${ENGINES[fcEngine()].split(' ')[0]}`, goalRev ? (projT >= goalRev ? 'var(--grn-dk)' : projT >= goalRev*0.85 ? 'var(--amb)' : 'var(--red)') : null)}
     ${tile('home-today', '3일 안 발주 예정', dueN + '곳', `약 ${Math.round(dueKg).toLocaleString()}kg`, 'var(--grn-dk)')}
-    ${tile('home-churn', '이탈 방어 (경고·위험)', hot.length + '곳', od ? `기한 지남 ${od}곳 · ₩${wonShort(loss)} 위험` : `₩${wonShort(loss)} 위험`, hot.length ? 'var(--red)' : null)}
+    ${tile('home-pattern', '연락 필요 (위험·경고)', hot.length + '곳', od ? `기한 지남 ${od}곳 · ₩${wonShort(loss)} 위험` : `₩${wonShort(loss)} 위험`, hot.length ? 'var(--red)' : null)}
   </div>`;
 }
 
@@ -5283,7 +5526,7 @@ function renderToday(){
   }
   for (const r of (EXTRA.churnLog||[])) {
     if (!r.recontact || String(r.recontact).slice(0,10) > addDaysYMD(today, 7)) continue;
-    const c = getClient(r.clientId); if (!c || (managerFilter && (c.manager||'') !== managerFilter)) continue;
+    const c = getClient(r.clientId); if (!c || !mgrIn(c.manager)) continue;
     const l = lastOrder(c.id); if (l && l.date > String(r.date).slice(0,10)) continue;     // 이미 재발주
     recontact.push({ c, r });
   }
@@ -5359,7 +5602,7 @@ function renderChurnBoard(){
   <div class="card td-card"><div class="card-bd">
     ${grp('risk')}${grp('warn')}${grp('watch')}
     <div class="td-group"><div class="td-row" onclick="openOverdueModal()">
-      <div style="flex:1;"><div class="td-name" style="color:var(--muted)">이탈 · ${cd}일 이상 무발주</div><div class="td-sub">${noReason ? `사유 미기록 ${noReason}곳 · 거래처 상세에서 사유와 재접촉일을 기록하세요` : '사유 모두 기록됨'}</div></div>
+      <div style="flex:1;"><div class="td-name" style="color:var(--muted)">휴면 · ${cd}일 초과 무발주</div><div class="td-sub">${noReason ? `사유 미기록 ${noReason}곳 · 거래처 상세에서 사유와 재접촉일을 기록하세요` : '사유 모두 기록됨'}</div></div>
       <div class="td-right" style="color:var(--muted)">${churned.length}곳 ›</div></div></div>
   </div></div>`;
 }
@@ -5543,15 +5786,13 @@ async function maybeLogForecast(){
 function renderV31Settings(){
   const el = document.getElementById('v31-settings'); if (!el) return;
   const rows = [
-    ['이탈 기준', `${teamChurnDays()}일 무발주`, churnDays() !== teamChurnDays() ? `이 기기: ${churnDays()}일` : ''],
-    ['관심 / 경고 / 위험', `주기의 ${S('STAGE_WATCH')} / ${S('STAGE_WARN')} / ${S('STAGE_RISK')}배`, ''],
     ['양 감소 신호', `최근 3회가 이전의 ${Math.round(S('QTY_DROP')*100)}% 이하`, ''],
     ['연락 공백 신호', `${S('CONTACT_GAP')}일`, ''],
     ['대응 기한', `관심 ${S('DUE_WATCH')}일 · 경고 ${S('DUE_WARN')}일 · 위험 ${S('DUE_RISK')}일`, ''],
     ['기대 손실 기간', `${S('LOSS_MONTHS')}개월`, ''],
-    ['신규 거래처 기간', `첫 발주 후 ${S('NEW_DAYS')}일`, ''],
     ['위험 단계 팀 공유', settingStr('RISK_SHARE','Y') === 'Y' ? '표시' : '표시 안 함', ''],
-    ['이탈 판정 제외', settingStr('CHURN_EXCLUDE','') || '없음', '']
+    ['연락 필요 목록 제외', settingStr('CHURN_EXCLUDE','') || '없음', ''],
+    ['매출 집계 담당자', salesMgrSource() === 'sales' ? '판매 당시 담당자 (매출실적_row)' : '거래처 탭 현재 담당자', '']
   ];
   const hf = holidayPreFactor();
   el.innerHTML = rows.map(r => `<div class="hl-row"><span>${r[0]}</span><b>${r[1]}${r[2]?` <small style="color:var(--amb)">${r[2]}</small>`:''}</b></div>`).join('') + `
@@ -5559,7 +5800,7 @@ function renderV31Settings(){
       ${Object.keys(ENGINES).map(k => `<option value="${k}"${k===fcEngine()?' selected':''}>${ENGINES[k]}${k===settingStr('FC_ENGINE','legacy')?' · 팀 기준':''}</option>`).join('')}</select></div>
     <div class="hl-row"><span>계절 보정</span><b>${seasonalTable() ? (EXTRA.pastWeekly||[]).length && !_seasonFromOrders() ? '2025년 과거 자료로 적용 중' : '발주 데이터로 적용 중' : '과거 주간 집계 없음 (setupV31 실행 필요)'}</b></div>
     <div class="hl-row"><span>명절 직전 선발주 계수</span><b>${hf === 1 ? '측정 불가 · 적용 안 함' : '×' + hf.toFixed(2) + ` (명절 ${_hf?.n||0}회 측정)`}</b></div>
-    <div class="pf-note" style="margin-top:6px;">팀 기준 값은 시트 '설정' 탭에서 바꾸면 다음 동기화부터 모든 기기에 적용됩니다. 홈 이탈 슬라이더와 이 화면의 엔진 선택은 이 기기 화면에만 적용됩니다.</div>`;
+    <div class="pf-note" style="margin-top:6px;">팀 기준 값은 시트 '설정' 탭에서 바꾸면 다음 동기화부터 모든 기기에 적용됩니다. 홈 휴면 슬라이더와 이 화면의 엔진 선택은 이 기기 화면에만 적용됩니다.</div>`;
 }
 function _seasonFromOrders(){
   const byM = {}; for (const o of orders) if (o.date) byM[o.date.slice(0,7)] = 1;
@@ -5568,6 +5809,7 @@ function _seasonFromOrders(){
 
 
 bootV3();
+_paintFilterBtns();
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════════
